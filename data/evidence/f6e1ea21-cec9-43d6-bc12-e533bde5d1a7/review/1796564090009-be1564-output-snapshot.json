@@ -1,0 +1,192 @@
+[
+  {
+    "id": "44f8e079-cf42-4c20-b9bc-ea25c50e2b0e",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/index.php.bak",
+    "host": "127.0.0.1",
+    "path": "/index.php.bak",
+    "method": "GET",
+    "signalType": "exposed-backup",
+    "title": "Exposed Backup — 127.0.0.1/index.php.bak",
+    "statusCode": 200,
+    "baselineDiff": 0.6276,
+    "verifierStatus": "distinct",
+    "score": 0.7075,
+    "scoreBreakdown": {
+      "deterministic": 0.1575,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "source code markers",
+      "valid": true,
+      "body": "<?php\nfunction db_connect() {\n  return new PDO('mysql:host=10.0.0.9;dbname=app', 'root', 'toor');\n}\n",
+      "bodySnippet": "<?php\nfunction db_connect() {\n  return new PDO('mysql:host=10.0.0.9;dbname=app', 'root', 'toor');\n}\n",
+      "bodyHash": "c9289e662712aeb762cc8c3863c86eb41bcff48cdfe44ba52af5dd33d2ff9217",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 100,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-c4fed0-exposed-backup-127.0.0.1_index.php.bak.json",
+      "diff": {
+        "similarity": 0.3724,
+        "diffPct": 0.6276,
+        "lengthDeltaPct": 0.1803,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/index.php.bak",
+      "finalUrl": "http://127.0.0.1:8080/index.php.bak",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 100,
+      "bodyHash": "c9289e662712aeb762cc8c3863c86eb41bcff48cdfe44ba52af5dd33d2ff9217",
+      "bodyPreview": "<?php\nfunction db_connect() {\n  return new PDO('mysql:host=10.0.0.9;dbname=app', 'root', 'toor');\n}\n",
+      "truncated": false,
+      "timingMs": 16,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-c4fed0-exposed-backup-127.0.0.1_index.php.bak.json"
+    },
+    "state": "review",
+    "createdAt": 1796564090003
+  },
+  {
+    "id": "2559cdc7-a843-4228-9490-c227a82b91a5",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/config.php~",
+    "host": "127.0.0.1",
+    "path": "/config.php~",
+    "method": "GET",
+    "signalType": "exposed-backup",
+    "title": "Exposed Backup — 127.0.0.1/config.php~",
+    "statusCode": 200,
+    "baselineDiff": 0.6028,
+    "verifierStatus": "distinct",
+    "score": 0.7075,
+    "scoreBreakdown": {
+      "deterministic": 0.1575,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "source code markers",
+      "valid": true,
+      "body": "<?php\n$api_key = 'not-a-real-key';\nfunction boot() { return true; }\n",
+      "bodySnippet": "<?php\n$api_key = 'not-a-real-key';\nfunction boot() { return true; }\n",
+      "bodyHash": "3be7e3cf82309c8868c039f9ae3fea0f58ec48d504d4e44935a7c3ec6747f030",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 68,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-482477-exposed-backup-127.0.0.1_config.php_.json",
+      "diff": {
+        "similarity": 0.3972,
+        "diffPct": 0.6028,
+        "lengthDeltaPct": 0.4426,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/config.php~",
+      "finalUrl": "http://127.0.0.1:8080/config.php~",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 68,
+      "bodyHash": "3be7e3cf82309c8868c039f9ae3fea0f58ec48d504d4e44935a7c3ec6747f030",
+      "bodyPreview": "<?php\n$api_key = 'not-a-real-key';\nfunction boot() { return true; }\n",
+      "truncated": false,
+      "timingMs": 5,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-482477-exposed-backup-127.0.0.1_config.php_.json"
+    },
+    "state": "review",
+    "createdAt": 1796564090004
+  }
+]

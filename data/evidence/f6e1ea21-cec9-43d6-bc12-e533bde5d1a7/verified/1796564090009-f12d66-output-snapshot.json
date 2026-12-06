@@ -1,0 +1,387 @@
+[
+  {
+    "id": "9db2b510-060d-4a6c-846d-9c3df95453c5",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/.git/HEAD",
+    "host": "127.0.0.1",
+    "path": "/.git/HEAD",
+    "method": "GET",
+    "signalType": "exposed-git",
+    "title": "Exposed .git — 127.0.0.1/.git/HEAD",
+    "statusCode": 200,
+    "baselineDiff": 0.6282,
+    "verifierStatus": "verified-content",
+    "score": 1,
+    "scoreBreakdown": {
+      "deterministic": 0.45,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "valid git HEAD",
+      "valid": true,
+      "body": "ref: refs/heads/main\n",
+      "bodySnippet": "ref: refs/heads/main\n",
+      "bodyHash": "28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 21,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/git/1796564089958-246ffb-exposed-git-127.0.0.1_.git_HEAD.json",
+      "verification": {
+        "headValid": true,
+        "configValid": true,
+        "configSnippet": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n[remote \"origin\"]\n\turl = git@github.com:acme/private-lab.git\n"
+      },
+      "diff": {
+        "similarity": 0.3718,
+        "diffPct": 0.6282,
+        "lengthDeltaPct": 0.8279,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/.git/HEAD",
+      "finalUrl": "http://127.0.0.1:8080/.git/HEAD",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 21,
+      "bodyHash": "28d25bf82af4c0e2b72f50959b2beb859e3e60b9630a5e8c603dad4ddb2b6e80",
+      "bodyPreview": "ref: refs/heads/main\n",
+      "truncated": false,
+      "timingMs": 11,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/git/1796564089958-246ffb-exposed-git-127.0.0.1_.git_HEAD.json"
+    },
+    "state": "verified",
+    "createdAt": 1796564090002
+  },
+  {
+    "id": "7708cda7-6862-4a61-acce-49e9d04cf70b",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/.env",
+    "host": "127.0.0.1",
+    "path": "/.env",
+    "method": "GET",
+    "signalType": "exposed-env",
+    "title": "Exposed .env — 127.0.0.1/.env",
+    "statusCode": 200,
+    "baselineDiff": 0.6397,
+    "verifierStatus": "distinct",
+    "score": 1,
+    "scoreBreakdown": {
+      "deterministic": 0.45,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "6 KEY=VALUE line(s)",
+      "valid": true,
+      "body": "APP_ENV=production\nAWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nDB_PASSWORD=Sup3rS3cretLabPassword123\nDATABASE_URL=postgres://acme:secret@10.0.0.5:5432/app\nREDIS_HOST=192.168.1.20\n",
+      "bodySnippet": "APP_ENV=production\nAWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nDB_PASSWORD=Sup3rS3cretLabPassword123\nDATABASE_URL=postgres://acme:secret@10.0.0.5:5432/app\nREDIS_HOST=192.168.1.20\n",
+      "bodyHash": "a11e169532f6f27494b93cb4b528a94a90c4ddeb90e9b051ba2e8325038660da",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 237,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/env/1796564089958-d9c936-exposed-env-127.0.0.1_.env.json",
+      "diff": {
+        "similarity": 0.3603,
+        "diffPct": 0.6397,
+        "lengthDeltaPct": 0.4852,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/.env",
+      "finalUrl": "http://127.0.0.1:8080/.env",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 237,
+      "bodyHash": "a11e169532f6f27494b93cb4b528a94a90c4ddeb90e9b051ba2e8325038660da",
+      "bodyPreview": "APP_ENV=production\nAWS_ACCESS_KEY_ID=AKIAABCDEFGHIJKLMNOP\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nDB_PASSWORD=Sup3rS3cretLabPassword123\nDATABASE_URL=postgres://acme:secret@10.0.0.5:5432/app\nREDIS_HOST=192.168.1.20\n",
+      "truncated": false,
+      "timingMs": 12,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/env/1796564089958-d9c936-exposed-env-127.0.0.1_.env.json"
+    },
+    "state": "verified",
+    "createdAt": 1796564090002
+  },
+  {
+    "id": "7f1a5101-d2a2-4377-bee4-7f3ce81a016f",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/db.sql",
+    "host": "127.0.0.1",
+    "path": "/db.sql",
+    "method": "GET",
+    "signalType": "exposed-backup",
+    "title": "Exposed Backup — 127.0.0.1/db.sql",
+    "statusCode": 200,
+    "baselineDiff": 0.5822,
+    "verifierStatus": "distinct",
+    "score": 1,
+    "scoreBreakdown": {
+      "deterministic": 0.45,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "SQL dump markers",
+      "valid": true,
+      "body": "CREATE TABLE users (id int);\nINSERT INTO users VALUES (1);\n",
+      "bodySnippet": "CREATE TABLE users (id int);\nINSERT INTO users VALUES (1);\n",
+      "bodyHash": "d7c4209b45c9ebaf55ee6dc4a51d7516b5f2d09ad2f0e5974fcf67a3b884e2f9",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 59,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089955-a197e1-exposed-backup-127.0.0.1_db.sql.json",
+      "diff": {
+        "similarity": 0.4178,
+        "diffPct": 0.5822,
+        "lengthDeltaPct": 0.5164,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/db.sql",
+      "finalUrl": "http://127.0.0.1:8080/db.sql",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "text/plain; charset=utf-8",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "text/plain; charset=utf-8",
+      "contentLength": 59,
+      "bodyHash": "d7c4209b45c9ebaf55ee6dc4a51d7516b5f2d09ad2f0e5974fcf67a3b884e2f9",
+      "bodyPreview": "CREATE TABLE users (id int);\nINSERT INTO users VALUES (1);\n",
+      "truncated": false,
+      "timingMs": 15,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089955-a197e1-exposed-backup-127.0.0.1_db.sql.json"
+    },
+    "state": "verified",
+    "createdAt": 1796564090003
+  },
+  {
+    "id": "e5d8c8ac-7e60-43fe-933a-7c08f7e91373",
+    "runId": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7",
+    "nodeId": "scoring",
+    "target": "http://127.0.0.1:8080/backup.zip",
+    "host": "127.0.0.1",
+    "path": "/backup.zip",
+    "method": "GET",
+    "signalType": "exposed-backup",
+    "title": "Exposed Backup — 127.0.0.1/backup.zip",
+    "statusCode": 200,
+    "baselineDiff": 0.5421,
+    "verifierStatus": "distinct",
+    "score": 1,
+    "scoreBreakdown": {
+      "deterministic": 0.45,
+      "differential": 0.25,
+      "sensitiveContext": 0.2,
+      "freshness": 0.1
+    },
+    "evidence": {
+      "detail": "ZIP magic bytes",
+      "valid": true,
+      "body": "PK\u0003\u0004fake zip payload for lab smoke test",
+      "bodySnippet": "PK\u0003\u0004fake zip payload for lab smoke test",
+      "bodyHash": "75d54c28864f30cc53942990f8449691eb1efcba992d7eed59618462b000e1e6",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "application/zip",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "application/zip",
+      "contentLength": 39,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-448c5d-exposed-backup-127.0.0.1_backup.zip.json",
+      "diff": {
+        "similarity": 0.4579,
+        "diffPct": 0.5421,
+        "lengthDeltaPct": 0.6803,
+        "headerSimilarity": 0,
+        "candidateStatus": 200,
+        "baselineStatus": 404
+      },
+      "baseline": {
+        "status": 404,
+        "bodyHash": "6cb4c3b0b8b536c0a1e61bcebe7d82de786a377a41f90cf06b4107a348a8cdc9",
+        "contentLength": 122,
+        "headers": {
+          "connection": "keep-alive",
+          "content-type": "text/html; charset=utf-8",
+          "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+          "keep-alive": "timeout=5",
+          "transfer-encoding": "chunked"
+        },
+        "bodySnippet": "<!doctype html><html><head><title>Not found</title></head><body><h1>404</h1><p>This is the lab 404 page.</p></body></html>",
+        "probeUrl": "http://127.0.0.1:8080/__bf_probe_29c9cc36b8af_0"
+      },
+      "knownFp": false
+    },
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8080/backup.zip",
+      "finalUrl": "http://127.0.0.1:8080/backup.zip",
+      "headers": {
+        "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.5",
+        "accept-encoding": "gzip, deflate"
+      },
+      "redirects": []
+    },
+    "response": {
+      "status": 200,
+      "statusText": "OK",
+      "headers": {
+        "connection": "keep-alive",
+        "content-type": "application/zip",
+        "date": "Sun, 06 Dec 2026 13:34:49 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-powered-by": "lab-fixture"
+      },
+      "contentType": "application/zip",
+      "contentLength": 39,
+      "bodyHash": "75d54c28864f30cc53942990f8449691eb1efcba992d7eed59618462b000e1e6",
+      "bodyPreview": "PK\u0003\u0004fake zip payload for lab smoke test",
+      "truncated": false,
+      "timingMs": 13,
+      "evidencePath": "f6e1ea21-cec9-43d6-bc12-e533bde5d1a7/backup/1796564089959-448c5d-exposed-backup-127.0.0.1_backup.zip.json"
+    },
+    "state": "verified",
+    "createdAt": 1796564090003
+  }
+]

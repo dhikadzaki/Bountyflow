@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0a0b;
+  --foreground: #ededef;
+  --panel: #101114;
+  --panel-2: #17181c;
+  --line: rgba(148, 163, 184, 0.14);
+  --accent: #3b82f6;
+  --verified: #22c55e;
+  --review: #eab308;
+  --blocked: #ef4444;
+  --font-ui: var(--face-ui, Inter), system-ui, sans-serif;
+  --heading-face: var(--font-geist-sans, Geist), var(--font-ui);
+  --code-face: var(--face-code, "JetBrains Mono"), ui-monospace, monospace;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-verified: var(--verified);
+  --color-review: var(--review);
+  --color-blocked: var(--blocked);
+  --font-sans: var(--font-ui);
+  --font-display: var(--heading-face);
+  --font-mono: var(--code-face);
+  --text-label: 0.6875rem;
+  --text-data: 0.8125rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgb(59 130 246 / 5%), transparent 60%),
+    var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
+}
+
+:where(h1, h2, h3) { font-family: var(--heading-face); }
+:where(code, pre, kbd, samp) { font-family: var(--code-face); }
+:where(button, input, select, textarea) { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+::selection {
+  background: rgb(59 130 246 / 32%);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@utility card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.react-flow__node {
+  font-family: var(--font-ui);
+}
+
+.react-flow__handle {
+  width: 9px;
+  height: 9px;
+  border: 2px solid #0b101a;
+}
+
+.react-flow__handle:hover {
+  transform: translateY(-50%) scale(1.35);
+}
+
+.react-flow__edge-path {
+  stroke-width: 1.6;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__controls {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
+}
+
+.react-flow__controls-button {
+  background: #0e1522;
+  border-bottom: 1px solid var(--line);
+  color: #cbd5e1;
+}
+
+.react-flow__controls-button:hover {
+  background: #16203180;
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #080d16 !important;
+}
+
+@keyframes bf-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.animate-bf-pulse {
+  animation: bf-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bf-pulse, .react-flow__edge.animated .react-flow__edge-path { animation: none !important; }
+}
+
+@keyframes bf-dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 6;
+  animation: bf-dash 0.6s linear infinite;
+}
+
+@utility input {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #0b111c;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: #e2e8f0;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.input::placeholder {
+  color: #475569;
 }

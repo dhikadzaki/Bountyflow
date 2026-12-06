@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8080/.git/config",
+    "headers": {
+      "user-agent": "BountyFlow/1.0 (self-hosted security workflow builder; authorized testing only)",
+      "accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+      "accept-language": "en-US,en;q=0.5",
+      "accept-encoding": "gzip, deflate"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "connection": "keep-alive",
+      "content-type": "text/plain; charset=utf-8",
+      "date": "Sun, 06 Dec 2026 13:35:23 GMT",
+      "keep-alive": "timeout=5",
+      "transfer-encoding": "chunked",
+      "x-powered-by": "lab-fixture"
+    },
+    "body": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n[remote \"origin\"]\n\turl = git@github.com:acme/private-lab.git\n"
+  }
+}
