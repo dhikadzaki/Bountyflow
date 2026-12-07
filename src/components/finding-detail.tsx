@@ -102,6 +102,13 @@ export function FindingDetail({ findingId }: { findingId: string }) {
   const response = asRecord(finding.response);
   const evidence = asRecord(finding.evidence);
   const breakdown = finding.scoreBreakdown ?? {};
+  const coverage = finding.deductiveCoverage;
+  const proofRows = [
+    { label: t("Differential control", "Kontrol diferensial"), check: coverage.checks.control },
+    { label: t("Independent repeat", "Pengulangan independen"), check: coverage.checks.repeat },
+    { label: t("Replayed PoC artifact", "Artefak PoC yang diuji ulang"), check: coverage.checks.poc },
+    { label: t("Linked OOB callback", "Callback OOB tertaut"), check: coverage.checks.oob },
+  ];
   const curl = buildCurl(finding);
 
   return (
@@ -118,6 +125,11 @@ export function FindingDetail({ findingId }: { findingId: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={meta.badge}>{meta.title}</Badge>
             <StatusPill status={finding.state} />
+            <Badge className={coverage.score === 100
+              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+              : "border-amber-400/30 bg-amber-400/10 text-amber-300"}>
+              DCS {coverage.score}% · {coverage.supported}/{coverage.applicable}
+            </Badge>
             <Badge className="border-slate-500/30 bg-slate-500/10 font-mono text-slate-400">
               {finding.method}
             </Badge>
@@ -152,7 +164,7 @@ export function FindingDetail({ findingId }: { findingId: string }) {
         <div className="flex flex-col items-end gap-1.5">
           <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-2 text-right">
             <p className="text-[10px] uppercase tracking-[0.14em] text-emerald-300/70">
-              {t("confidence", "keyakinan")}
+              {t("signal score", "skor sinyal")}
             </p>
             <p className="text-2xl font-semibold text-emerald-200">
               {(finding.score * 100).toFixed(0)}
@@ -224,6 +236,35 @@ export function FindingDetail({ findingId }: { findingId: string }) {
 
         <div className="space-y-4">
           <section className="card p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                {t("Deductive coverage", "Cakupan deduktif")}
+              </h2>
+              <span className="font-mono text-sm text-cyan-200">{coverage.score}%</span>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              {t("Coverage of structured evidence fields, not a probability or artifact-integrity check. A generated cURL command does not count as a replayed PoC.", "Cakupan kolom bukti terstruktur, bukan probabilitas atau pemeriksaan integritas artefak. Perintah cURL otomatis belum dihitung sebagai PoC yang diuji ulang.")}
+            </p>
+            <div className="mt-3 space-y-2">
+              {proofRows.map(({ label, check }) => (
+                <div key={label} className="flex items-start justify-between gap-3 text-[11px]">
+                  <span className="text-slate-300">{label}</span>
+                  <span className={`shrink-0 font-medium ${check.state === "supported"
+                    ? "text-emerald-300"
+                    : check.state === "missing"
+                      ? "text-amber-300"
+                      : "text-slate-500"}`}>
+                    {check.state === "supported"
+                      ? t("Present", "Ada")
+                      : check.state === "missing"
+                        ? t("Missing", "Belum ada")
+                        : t("Not applicable", "Tidak berlaku")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="card p-4">
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
               {t("Score breakdown", "Rincian skor")}
             </h2>
@@ -285,7 +326,7 @@ export function FindingDetail({ findingId }: { findingId: string }) {
             </button>
             {finding.state === "verified" && (
               <p className="mt-2 flex items-center gap-1 text-[10px] text-emerald-300/80">
-                <Check className="h-3 w-3" /> Verified by deterministic evidence
+                <Check className="h-3 w-3" /> {t("Verified by the scoring policy; inspect proof coverage above.", "Terverifikasi menurut aturan skor; periksa cakupan bukti di atas.")}
               </p>
             )}
           </section>

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { TEMPLATE_LIBRARY } from "../templates";
+import { assessEvidenceCoverage } from "../evidence-coverage";
 import type {
   CustomToolRecord,
   FindingRecord,
@@ -831,7 +832,7 @@ interface FindingRow {
 }
 
 function mapFinding(row: FindingRow): FindingRecord {
-  return {
+  const finding: Omit<FindingRecord, "deductiveCoverage"> = {
     id: row.id,
     runId: row.run_id,
     nodeId: row.node_id,
@@ -855,6 +856,7 @@ function mapFinding(row: FindingRow): FindingRecord {
     state: row.state as FindingState,
     createdAt: row.created_at,
   };
+  return { ...finding, deductiveCoverage: assessEvidenceCoverage(finding) };
 }
 
 export function createFinding(input: {

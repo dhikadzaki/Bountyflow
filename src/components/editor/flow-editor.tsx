@@ -1095,7 +1095,7 @@ function EditorInner({ flowId }: { flowId: string }) {
                   position="bottom-left"
                   className="!m-2 rounded-md border border-line bg-[#080d16]/85 px-2 py-1 text-[10px] text-slate-500"
                 >
-                  {nodes.length} {t("nodes", "simpul")} · {edges.length} {t("edges · drag from the palette", "koneksi · seret dari panel kiri")}
+                  {nodes.length} {t("nodes", "simpul")} · {edges.length} {t("edges · drag a right-hand dot to a left-hand dot", "koneksi · seret titik kanan ke titik kiri")}
                 </Panel>
               </ReactFlow>
             </EditorCatalogContext.Provider>

@@ -1,3 +1,5 @@
+import type { EvidenceCoverage } from "./evidence-coverage";
+
 export type DataType =
   | "any"
   | "target-list"
@@ -231,6 +233,7 @@ export interface FindingRecord {
   verifierStatus: string;
   score: number;
   scoreBreakdown: Record<string, number>;
+  deductiveCoverage: EvidenceCoverage;
   evidence: Record<string, unknown>;
   request: Record<string, unknown>;
   response: Record<string, unknown>;

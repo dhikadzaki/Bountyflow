@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 
 export interface ToolResult {
   binary: string;
@@ -14,6 +15,56 @@ export interface ToolResult {
 
 const MAX_STREAM = 4 * 1024 * 1024;
 
+export interface DockerRunOptions {
+  stdin?: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  env?: Record<string, string>;
+  cwd?: string;
+  network?: string;
+}
+
+export function toolImage(): string {
+  return process.env.BOUNTYFLOW_TOOL_IMAGE || "kalilinux/kali-rolling:latest";
+}
+
+export function egressNetwork(): string {
+  const name = process.env.BOUNTYFLOW_EGRESS_NETWORK;
+  if (!name || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name) ||
+      ["bridge", "host", "none"].includes(name)) {
+    throw new Error(
+      "Network tools require BOUNTYFLOW_EGRESS_NETWORK (a dedicated Docker network with an egress allowlist); unrestricted bridge/host networking is not accepted",
+    );
+  }
+  return name;
+}
+
+export function buildDockerArgs(
+  binary: string,
+  args: string[],
+  options: DockerRunOptions,
+  name: string,
+): string[] {
+  if (options.cwd && options.cwd !== "/tmp") {
+    throw new Error("Container work directory must be /tmp");
+  }
+  const command = [
+    "run", "--rm", "--pull=never", "--init", "-i",
+    "--name", name,
+    "--network", options.network ?? "none",
+    "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+    "--pids-limit=128", "--memory=512m", "--memory-swap=512m",
+    "--cpus=1", "--user=65534:65534",
+    "--tmpfs=/tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777",
+    "--workdir=/tmp", "--env=HOME=/tmp",
+  ];
+  for (const [key, value] of Object.entries(options.env ?? {})) {
+    if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error("Invalid container environment variable name");
+    command.push("--env", `${key}=${value}`);
+  }
+  return [...command, toolImage(), binary, ...args];
+}
+
 function appendCapped(current: string, chunk: string): { value: string; truncated: boolean } {
   if (current.length >= MAX_STREAM) return { value: current, truncated: true };
   const next = current + chunk;
@@ -26,16 +77,10 @@ function appendCapped(current: string, chunk: string): { value: string; truncate
   return { value: next, truncated: false };
 }
 
-export async function runTool(
+async function runHostProcess(
   binary: string,
   args: string[],
-  options: {
-    stdin?: string;
-    timeoutMs?: number;
-    signal?: AbortSignal;
-    env?: Record<string, string>;
-    cwd?: string;
-  } = {},
+  options: DockerRunOptions = {},
 ): Promise<ToolResult> {
   const started = Date.now();
   const timeoutMs = options.timeoutMs ?? 120_000;
@@ -135,33 +180,44 @@ export async function runTool(
   });
 }
 
+export async function runTool(
+  binary: string,
+  args: string[],
+  options: DockerRunOptions = {},
+): Promise<ToolResult> {
+  const name = `bountyflow-${crypto.randomUUID()}`;
+  const dockerArgs = buildDockerArgs(binary, args, options, name);
+  const result = await runHostProcess("docker", dockerArgs, {
+    stdin: options.stdin,
+    timeoutMs: options.timeoutMs,
+    signal: options.signal,
+  });
+  if (result.timedOut || result.error === "Cancelled") {
+    // Killing the CLI is not enough: the daemon can keep the container alive.
+    await runHostProcess("docker", ["rm", "-f", name], { timeoutMs: 5_000 });
+  }
+  if (result.error && result.error !== "Timed out" && result.error !== "Cancelled") {
+    throw new Error(`Docker runtime unavailable: ${result.error}`);
+  }
+  if (result.exitCode === 125) {
+    throw new Error(`Docker could not start the tool container: ${result.stderr.trim().slice(0, 500)}`);
+  }
+  return { ...result, binary, args };
+}
+
 export async function runShell(
   command: string,
-  options: {
-    stdin?: string;
-    timeoutMs?: number;
-    signal?: AbortSignal;
-    env?: Record<string, string>;
-    cwd?: string;
-  } = {},
+  options: DockerRunOptions = {},
 ): Promise<ToolResult> {
   return runTool("/bin/bash", ["-lc", command], options);
 }
 
 export async function commandExists(binary: string): Promise<boolean> {
-  if (binary.includes("/")) {
-    try {
-      const { accessSync, constants } = await import("node:fs");
-      accessSync(binary, constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const result = await runTool("/usr/bin/env", ["which", binary], {
-    timeoutMs: 5000,
+  const result = await runTool("/bin/sh", ["-c", 'command -v "$1" >/dev/null 2>&1', "sh", binary], {
+    timeoutMs: 15_000,
+    network: "none",
   });
-  return result.exitCode === 0 && result.stdout.trim().length > 0;
+  return result.exitCode === 0;
 }
 
 export function shellQuote(value: unknown): string {

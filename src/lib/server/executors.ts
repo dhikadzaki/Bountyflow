@@ -16,6 +16,7 @@ import {
   simhash64,
 } from "./native";
 import { signalMeta } from "../signals";
+import { hasDifferentialControl } from "../evidence-coverage";
 import { simpleFetch, toRequestRecord, toResponseRecord } from "./http";
 import type { HttpCapture } from "./http";
 import { commandExists, interpolateCommand, splitArgs } from "./toolrun";
@@ -1774,10 +1775,13 @@ EXECUTORS["scoring-engine"] = async (ctx) => {
     }
     seen.add(identity);
     const meta = signalMeta(candidate.signalType);
-    const diffDelta =
-      candidate.baseline && candidate.diff
-        ? clamp01(candidate.diff.diffPct * 2.5)
-        : 0.5;
+    const hasControl = hasDifferentialControl({
+      baseline: candidate.baseline,
+      diff: candidate.diff,
+    });
+    const diffDelta = hasControl
+      ? clamp01((candidate.diff?.diffPct ?? 0) * 2.5)
+      : 0;
     const fresh = freshScore(
       (candidate.evidence.headers as Record<string, string>) ?? {},
     );
@@ -1814,7 +1818,7 @@ EXECUTORS["scoring-engine"] = async (ctx) => {
       ? "filtered"
       : knownFp
         ? "filtered"
-        : score >= threshold
+        : hasControl && score >= threshold
           ? "verified"
           : "review";
     const verifierStatus = knownFp ? "known-fp" : candidate.verifierStatus;
@@ -1844,6 +1848,7 @@ EXECUTORS["scoring-engine"] = async (ctx) => {
             }
           : null,
         knownFp,
+        verificationGate: hasControl ? "control-present" : "missing-control",
       },
       request: candidate.request,
       response: candidate.response,
@@ -2182,7 +2187,7 @@ export function makeCustomExecutor(tool: CustomToolRecord): NodeExecutor {
   return async (ctx) => {
     const inputsJson = JSON.stringify(ctx.inputs);
     const command = interpolateCommand(tool.command, ctx.params, inputsJson);
-    ctx.log(`Custom node ${tool.name}: ${command.slice(0, 300)}`);
+    ctx.log(`Custom node ${tool.name}: running isolated command`);
     const result = await ctx.runShell(command, {
       stdin: inputsJson,
       timeoutMs: Number(ctx.params.__timeout ?? 120) * 1000,

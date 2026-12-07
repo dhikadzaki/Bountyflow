@@ -95,10 +95,10 @@ function PortRow({
         style={{
           background: color,
           color,
-          left: side === "left" ? -13 : undefined,
-          right: side === "right" ? -13 : undefined,
+          left: side === "left" ? -14 : undefined,
+          right: side === "right" ? -14 : undefined,
           top: "50%",
-          boxShadow: `0 0 0 3px ${color}1f, 0 0 9px ${color}99`,
+          boxShadow: `0 0 0 3px #0b1220, 0 0 0 5px ${color}99, 0 0 14px ${color}`,
         }}
       />
       <span className="text-[9px] font-medium text-slate-400">{label}</span>
@@ -153,7 +153,7 @@ export function WorkflowNode({ data, selected, id }: NodeProps<BuilderNode>) {
   return (
     <div
       className={cn(
-        "w-[228px] overflow-hidden rounded-xl border bg-[#0b1220] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] transition",
+        "w-[228px] overflow-visible rounded-xl border bg-[#0b1220] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] transition",
         selected
           ? "border-cyan-300/70 ring-1 ring-cyan-300/30"
           : "border-white/10 hover:border-white/20",
@@ -163,7 +163,7 @@ export function WorkflowNode({ data, selected, id }: NodeProps<BuilderNode>) {
       )}
     >
       <div
-        className="flex items-center gap-2 border-b border-white/5 px-2.5 py-2"
+        className="flex items-center gap-2 rounded-t-xl border-b border-white/5 px-2.5 py-2"
         style={{
           background: `linear-gradient(90deg, ${accent}18, transparent 68%)`,
         }}

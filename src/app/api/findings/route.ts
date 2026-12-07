@@ -12,6 +12,7 @@ export async function GET(request: Request) {
   const runId = url.searchParams.get("runId") ?? undefined;
   const limit = Number(url.searchParams.get("limit") ?? 100);
   const offset = Number(url.searchParams.get("offset") ?? 0);
+  const summary = url.searchParams.get("summary") === "1";
   const result = listFindings({
     state,
     signalType,
@@ -30,5 +31,19 @@ export async function GET(request: Request) {
     title: signalMeta(stat.signalType).title,
     badge: signalMeta(stat.signalType).badge,
   }));
-  return json({ ...result, counts: byState, stats });
+  const items = summary
+    ? result.items.map((finding) => ({
+        id: finding.id,
+        signalType: finding.signalType,
+        state: finding.state,
+        verifierStatus: finding.verifierStatus,
+        title: finding.title,
+        method: finding.method,
+        target: finding.target,
+        score: finding.score,
+        deductiveCoverage: finding.deductiveCoverage,
+        createdAt: finding.createdAt,
+      }))
+    : result.items;
+  return json({ ...result, items, counts: byState, stats });
 }

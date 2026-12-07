@@ -38,7 +38,7 @@ import {
 import type { FindingInput, ExecContext } from "./exec-types";
 import { getExecutor } from "./executors";
 import { safeFetch, saveEvidence } from "./http";
-import { runShell, runTool, shellQuote } from "./toolrun";
+import { egressNetwork, runShell, runTool, shellQuote, toolImage } from "./toolrun";
 import { maskSecret } from "./native";
 
 const CONTROLLERS = new Map<string, AbortController>();
@@ -688,9 +688,14 @@ function buildExecContext(
     isKnownFp: (input) => Boolean(findKnownFp(input)),
     runTool: async (binary, args, options = {}) => {
       context.log(`$ ${shellQuote(binary)} ${args.map(shellQuote).join(" ")}`.slice(0, 1500));
+      const network = state.customTools.has(node.data.nodeType) || !definition.requiresScope
+        ? "none"
+        : egressNetwork();
+      context.log(`Container ${toolImage()} · network ${network}`);
       const result = await runTool(binary, args, {
         ...options,
         signal: nodeSignal,
+        network,
       });
       toolStdout.push(result.stdout);
       toolStderr.push(result.stderr);
@@ -701,10 +706,11 @@ function buildExecContext(
       return result;
     },
     runShell: async (command, options = {}) => {
-      context.log(`$ ${command.slice(0, 1500)}`);
+      context.log(`Custom command in container ${toolImage()} · network none`);
       const result = await runShell(command, {
         ...options,
         signal: nodeSignal,
+        network: "none",
       });
       toolStdout.push(result.stdout);
       toolStderr.push(result.stderr);

@@ -368,7 +368,7 @@ export default function DashboardPage() {
             <div className="card p-4 lg:col-span-2">
               <SectionTitle
                 title="Verified findings"
-                hint="Highest-confidence evidence first"
+                hint="Strongest signal scores first; inspect evidence coverage"
               />
               {data.recentFindings.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-xs text-slate-500">

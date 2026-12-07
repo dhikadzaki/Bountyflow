@@ -15,7 +15,19 @@ import {
 } from "@/components/ui";
 
 interface FindingsResponse {
-  items: FindingRecord[];
+  items: Pick<
+    FindingRecord,
+    | "id"
+    | "signalType"
+    | "state"
+    | "verifierStatus"
+    | "title"
+    | "method"
+    | "target"
+    | "score"
+    | "deductiveCoverage"
+    | "createdAt"
+  >[];
   total: number;
   counts: Record<string, number>;
   stats: (SignalStats & { badge: string })[];
@@ -50,6 +62,7 @@ export default function FindingsPage() {
       if (signal) params.set("signal", signal);
       if (search) params.set("q", search);
       params.set("limit", "200");
+      params.set("summary", "1");
       const result = await api<FindingsResponse>(`/api/findings?${params}`);
       setData(result);
       setError("");
@@ -70,7 +83,7 @@ export default function FindingsPage() {
       <PageHeader
         eyebrow="Triage"
         title="Findings"
-        description="Score-ranked signals after soft-404 filtering, differential checks and evidence verification. False positives feed a shared memory."
+        description={t("Findings ranked by signal score with explicit evidence coverage. Review missing proof before reporting.", "Temuan diurutkan menurut skor sinyal dengan cakupan bukti yang jelas. Periksa bukti yang belum ada sebelum melapor.")}
       />
 
       {error && (
@@ -153,6 +166,7 @@ export default function FindingsPage() {
           <div className="divide-y divide-white/5">
             {data.items.map((finding) => {
               const meta = signalMeta(finding.signalType);
+              const coverage = finding.deductiveCoverage;
               return (
                 <Link
                   key={finding.id}
@@ -167,6 +181,15 @@ export default function FindingsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge className={meta.badge}>{meta.title}</Badge>
                       <StatusPill status={finding.state} />
+                      <span
+                        title={t("Deductive coverage: structured evidence available for applicable checks, not vulnerability probability.", "Cakupan deduktif: bukti terstruktur untuk pemeriksaan yang relevan, bukan probabilitas kerentanan.")}
+                      >
+                        <Badge className={coverage.score === 100
+                          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                          : "border-amber-400/30 bg-amber-400/10 text-amber-300"}>
+                          DCS {coverage.score}% · {coverage.supported}/{coverage.applicable}
+                        </Badge>
+                      </span>
                       {finding.verifierStatus && (
                         <span className="font-mono text-[10px] text-slate-500">
                           {finding.verifierStatus}
@@ -192,7 +215,7 @@ export default function FindingsPage() {
                     >
                       {(finding.score * 100).toFixed(0)}
                     </p>
-                    <p className="text-[10px] text-slate-500">{t("score", "skor")}</p>
+                    <p className="text-[10px] text-slate-500">{t("signal score", "skor sinyal")}</p>
                     <p className="mt-0.5 text-[10px] text-slate-600">
                       {fmtDate(finding.createdAt)}
                     </p>
