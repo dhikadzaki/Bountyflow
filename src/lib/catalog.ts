@@ -733,7 +733,7 @@ export const BUILTIN_NODES: NodeDefinition[] = [
     category: "Verification",
     description:
       "Confirm real Git metadata by validating HEAD ref and config structure.",
-    icon: "GitBranch",
+    icon: "GitFork",
     inputs: [port("signal-candidate-list", "in", "Git candidates")],
     outputs: [out("signal-candidate-list", "out", "Verified candidates")],
     params: [

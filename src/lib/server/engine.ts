@@ -159,20 +159,13 @@ function trimForStorage(value: unknown, depth = 0): unknown {
 
 function deriveScope(
   graph: FlowGraph,
-  runTarget: string,
   definitions: Map<string, NodeDefinition>,
 ): ScopeConfig {
   const allow: string[] = [];
   const deny: string[] = [];
-  if (runTarget.trim()) {
-    allow.push(...parseScopeLines(runTarget));
-  }
   for (const node of graph.nodes) {
     const definition = definitions.get(node.data?.nodeType);
     if (!definition) continue;
-    if (node.data.nodeType === "target-input" && !runTarget.trim()) {
-      allow.push(...parseScopeLines(String(node.data.params.targets ?? "")));
-    }
     if (node.data.nodeType === "scope-guard") {
       allow.push(...parseScopeLines(String(node.data.params.allow ?? "")));
       deny.push(...parseScopeLines(String(node.data.params.deny ?? "")));
@@ -191,12 +184,12 @@ export function buildDefinitions(): Map<string, NodeDefinition> {
   return definitions;
 }
 
-export function buildScopeForGraph(
-  graph: FlowGraph,
-  runTarget: string,
-): { scope: ScopeConfig; definitions: Map<string, NodeDefinition> } {
+export function buildScopeForGraph(graph: FlowGraph): {
+  scope: ScopeConfig;
+  definitions: Map<string, NodeDefinition>;
+} {
   const definitions = buildDefinitions();
-  return { scope: deriveScope(graph, runTarget, definitions), definitions };
+  return { scope: deriveScope(graph, definitions), definitions };
 }
 
 async function runEngine(

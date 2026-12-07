@@ -11,8 +11,8 @@ import {
 import {
   Background,
   BackgroundVariant,
+  ConnectionLineType,
   Controls,
-  MarkerType,
   MiniMap,
   Panel,
   ReactFlow,
@@ -21,8 +21,10 @@ import {
   useReactFlow,
   type Connection,
   type Edge as RFEdge,
+  type IsValidConnection,
   type OnEdgesChange,
   type OnNodesChange,
+  type OnReconnect,
 } from "@xyflow/react";
 import {
   ArrowLeft,
@@ -67,6 +69,8 @@ import {
   type BuilderNode,
   type BuilderNodeData,
 } from "./canvas-node";
+import { ToolIcon, toolAccent } from "./tool-icon";
+import { WireEdge } from "./wire-edge";
 import {
   EditorCatalogContext,
   type NodeRunBadge,
@@ -102,6 +106,7 @@ interface TestResult {
 }
 
 const NODE_TYPES = { workflow: WorkflowNode };
+const EDGE_TYPES = { wire: WireEdge };
 
 const CATEGORY_ORDER = [
   "Input & Control",
@@ -163,14 +168,8 @@ function toBuilderEdge(edge: FlowGraph["edges"][number]): RFEdgeType {
     target: edge.target,
     sourceHandle: edge.sourceHandle ?? undefined,
     targetHandle: edge.targetHandle ?? undefined,
-    type: "smoothstep",
+    type: "wire",
     animated: edge.animated ?? false,
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      width: 14,
-      height: 14,
-      color: "#64748b",
-    },
   };
 }
 
@@ -240,6 +239,7 @@ function EditorInner({ flowId }: { flowId: string }) {
   const [showVersions, setShowVersions] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const lastSeq = useRef(0);
 
   const definitions = useMemo(() => {
@@ -315,7 +315,6 @@ function EditorInner({ flowId }: { flowId: string }) {
           .split(/[\n,]/)[0]
           ?.trim();
         if (defaultTarget) setTarget(defaultTarget);
-        setTimeout(() => fitView({ padding: 0.22 }), 80);
       } catch (err) {
         if (alive) {
           setError(err instanceof Error ? err.message : "Failed to load flow");
@@ -328,7 +327,40 @@ function EditorInner({ flowId }: { flowId: string }) {
     return () => {
       alive = false;
     };
-  }, [flowId, fitView]);
+  }, [flowId]);
+
+  const hasNodes = nodes.length > 0;
+  const flowKey = flow?.id;
+  useEffect(() => {
+    if (!flowKey || !hasNodes) return;
+    const element = canvasRef.current;
+    if (!element) return;
+    let frame = 0;
+    let width = 0;
+    let height = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        void fitView({ padding: 0.2, duration: 260 });
+      });
+    };
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry.contentRect;
+      if (Math.abs(box.width - width) < 4 && Math.abs(box.height - height) < 4) {
+        return;
+      }
+      width = box.width;
+      height = box.height;
+      fit();
+    });
+    observer.observe(element);
+    const timer = setTimeout(fit, 120);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [fitView, flowKey, hasNodes]);
 
   useEffect(() => {
     if (!runId) return;
@@ -383,8 +415,8 @@ function EditorInner({ flowId }: { flowId: string }) {
     [],
   );
 
-  const onConnect = useCallback(
-    (connection: Connection) => {
+  const connectionProblem = useCallback(
+    (connection: Connection, currentEdges: RFEdgeType[] = edges) => {
       const pseudo = {
         id: "preview",
         source: connection.source,
@@ -392,11 +424,23 @@ function EditorInner({ flowId }: { flowId: string }) {
         sourceHandle: connection.sourceHandle,
         targetHandle: connection.targetHandle,
       };
-      const problem = connectionError(
-        serialize(nodes, edges),
+      return connectionError(
+        serialize(nodes, currentEdges),
         pseudo,
         (type) => definitions.get(type),
       );
+    },
+    [nodes, edges, definitions],
+  );
+
+  const isValidConnection: IsValidConnection<RFEdgeType> = useCallback(
+    (candidate) => !connectionProblem(candidate as Connection),
+    [connectionProblem],
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      const problem = connectionProblem(connection);
       if (problem) {
         setError(problem);
         setNotice("");
@@ -407,13 +451,7 @@ function EditorInner({ flowId }: { flowId: string }) {
           {
             ...connection,
             id: `e-${crypto.randomUUID().slice(0, 8)}`,
-            type: "smoothstep",
-            markerEnd: {
-              type: MarkerType.ArrowClosed,
-              width: 14,
-              height: 14,
-              color: "#64748b",
-            },
+            type: "wire",
           },
           current,
         ),
@@ -421,7 +459,35 @@ function EditorInner({ flowId }: { flowId: string }) {
       setDirty(true);
       setError("");
     },
-    [nodes, edges, definitions],
+    [connectionProblem],
+  );
+
+  const onReconnect: OnReconnect<RFEdgeType> = useCallback(
+    (oldEdge, connection) => {
+      const remaining = edges.filter((edge) => edge.id !== oldEdge.id);
+      const problem = connectionProblem(connection, remaining);
+      if (problem) {
+        setError(problem);
+        setNotice("");
+        return;
+      }
+      setEdges((current) =>
+        current.map((edge) =>
+          edge.id === oldEdge.id
+            ? {
+                ...edge,
+                source: connection.source,
+                target: connection.target,
+                sourceHandle: connection.sourceHandle ?? null,
+                targetHandle: connection.targetHandle ?? null,
+              }
+            : edge,
+        ),
+      );
+      setDirty(true);
+      setError("");
+    },
+    [connectionProblem, edges],
   );
 
   const addNode = useCallback(
@@ -749,6 +815,10 @@ function EditorInner({ flowId }: { flowId: string }) {
               value={target}
               onChange={(event) => setTarget(event.target.value)}
               placeholder="example.com"
+              title={t(
+                "Target must match the Scope Guard allowlist.",
+                "Target harus cocok dengan daftar izin Scope Guard.",
+              )}
               className="w-40 rounded-lg border border-line bg-[#0b111c] px-2.5 py-1.5 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-cyan-400/40 lg:w-52"
             />
           </div>
@@ -899,14 +969,19 @@ function EditorInner({ flowId }: { flowId: string }) {
                           className="group flex cursor-grab items-center gap-2 rounded-md border border-transparent px-1.5 py-1.5 transition hover:border-line hover:bg-white/[0.04] active:cursor-grabbing"
                         >
                           <span
-                            className="grid h-5 w-5 shrink-0 place-items-center rounded border text-[7px] font-bold"
+                            className="grid h-6 w-6 shrink-0 place-items-center rounded-md border"
                             style={{
-                              borderColor: `${meta?.color ?? "#94a3b8"}44`,
-                              color: meta?.color ?? "#94a3b8",
-                              background: `${meta?.color ?? "#94a3b8"}10`,
+                              borderColor: `${toolAccent(definition.type, meta?.color)}55`,
+                              color: toolAccent(definition.type, meta?.color),
+                              background: `${toolAccent(definition.type, meta?.color)}14`,
+                              boxShadow: `0 0 12px ${toolAccent(definition.type, meta?.color)}18`,
                             }}
                           >
-                            {meta?.short ?? "N"}
+                            <ToolIcon
+                              icon={definition.icon}
+                              type={definition.type}
+                              size={12}
+                            />
                           </span>
                           <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-300 group-hover:text-slate-100">
                             {definition.label}
@@ -936,6 +1011,7 @@ function EditorInner({ flowId }: { flowId: string }) {
 
         <div className="relative flex min-w-0 flex-1 flex-col">
           <div
+            ref={canvasRef}
             className="relative min-h-0 flex-1 bg-background"
             onDragOver={(event) => {
               event.preventDefault();
@@ -963,9 +1039,12 @@ function EditorInner({ flowId }: { flowId: string }) {
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={NODE_TYPES}
+                edgeTypes={EDGE_TYPES}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={onConnect}
+                isValidConnection={isValidConnection}
+                onReconnect={onReconnect}
                 onNodeDragStop={() => setDirty(true)}
                 onNodesDelete={() => setDirty(true)}
                 onEdgesDelete={() => setDirty(true)}
@@ -973,12 +1052,21 @@ function EditorInner({ flowId }: { flowId: string }) {
                   setSelectedId(selected[0]?.id ?? null)
                 }
                 onPaneClick={() => setSelectedId(null)}
-                fitView
-                fitViewOptions={{ padding: 0.22 }}
                 snapToGrid
                 snapGrid={[16, 16]}
+                minZoom={0.15}
+                maxZoom={1.6}
                 deleteKeyCode={["Backspace", "Delete"]}
-                defaultEdgeOptions={{ type: "smoothstep" }}
+                defaultEdgeOptions={{ type: "wire" }}
+                connectionLineType={ConnectionLineType.Bezier}
+                connectionLineStyle={{
+                  stroke: "#7dd3fc",
+                  strokeWidth: 1.6,
+                  strokeDasharray: "5 5",
+                  opacity: 0.9,
+                }}
+                edgesReconnectable
+                reconnectRadius={24}
                 proOptions={{ hideAttribution: true }}
                 className="[&_.react-flow__pane]:cursor-crosshair"
               >

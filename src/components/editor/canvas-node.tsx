@@ -8,6 +8,7 @@ import type { NodeDefinition } from "@/lib/types";
 import { cn } from "@/lib/client";
 import { useContext } from "react";
 import { EditorCatalogContext, type NodeRunBadge } from "./catalog-context";
+import { ToolIcon, toolAccent } from "./tool-icon";
 
 export type BuilderNodeData = {
   nodeType: string;
@@ -85,6 +86,7 @@ function PortRow({
         "relative flex h-[19px] items-center gap-1.5",
         side === "right" && "justify-end",
       )}
+      title={`${label} · ${DATA_TYPES[type]?.label ?? "Any"}`}
     >
       <Handle
         id={id}
@@ -92,9 +94,11 @@ function PortRow({
         position={side === "left" ? Position.Left : Position.Right}
         style={{
           background: color,
+          color,
           left: side === "left" ? -13 : undefined,
           right: side === "right" ? -13 : undefined,
           top: "50%",
+          boxShadow: `0 0 0 3px ${color}1f, 0 0 9px ${color}99`,
         }}
       />
       <span className="text-[9px] font-medium text-slate-400">{label}</span>
@@ -144,6 +148,7 @@ export function WorkflowNode({ data, selected, id }: NodeProps<BuilderNode>) {
       return `${param.label}: ${text}`;
     })
     .filter(Boolean);
+  const accent = toolAccent(data.nodeType, categoryColor);
 
   return (
     <div
@@ -160,28 +165,28 @@ export function WorkflowNode({ data, selected, id }: NodeProps<BuilderNode>) {
       <div
         className="flex items-center gap-2 border-b border-white/5 px-2.5 py-2"
         style={{
-          background: `linear-gradient(90deg, ${categoryColor}18, transparent)`,
+          background: `linear-gradient(90deg, ${accent}18, transparent 68%)`,
         }}
       >
         <span
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-md border text-[8px] font-bold"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border"
           style={{
-            borderColor: `${categoryColor}55`,
-            color: categoryColor,
-            background: `${categoryColor}14`,
+            borderColor: `${accent}66`,
+            color: accent,
+            background: `${accent}16`,
+            boxShadow: `0 0 16px ${accent}24, inset 0 0 12px ${accent}12`,
           }}
         >
-          {definition.category
-            .split(" ")
-            .map((part) => part[0])
-            .join("")
-            .slice(0, 3)}
+          <ToolIcon icon={definition.icon} type={data.nodeType} size={14} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[11px] font-semibold leading-tight text-slate-100">
             {data.label || definition.label}
           </p>
-          <p className="truncate text-[8px] uppercase tracking-[0.12em] text-slate-500">
+          <p
+            className="truncate text-[8px] uppercase tracking-[0.12em]"
+            style={{ color: `${categoryColor}bb` }}
+          >
             {t(definition.category)}
           </p>
         </div>

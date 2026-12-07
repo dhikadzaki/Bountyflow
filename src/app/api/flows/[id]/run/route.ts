@@ -9,7 +9,7 @@ import {
   startEngine,
 } from "@/lib/server/engine";
 import { validateGraph } from "@/lib/graph";
-import { parseScopeLines } from "@/lib/scope";
+import { parseScopeLines, ScopeGuard } from "@/lib/scope";
 import type { RunConfig } from "@/lib/types";
 
 type Context = { params: Promise<{ id: string }> };
@@ -40,19 +40,31 @@ export async function POST(request: Request, context: Context) {
       return errorJson("Target is required (target-input node or run override)", 422);
     }
 
-    const { scope, definitions } = buildScopeForGraph(graph, target);
+    const { scope, definitions } = buildScopeForGraph(graph);
     const validation = validateGraph(graph, (type) => definitions.get(type));
     if (!validation.ok) {
       return json({ error: validation.errors.join("; "), validation }, 422);
+    }
+    if (parseScopeLines(target).length === 0) {
+      return errorJson("Invalid target", 422);
     }
     const networkNodes = graph.nodes.filter(
       (node) => definitions.get(node.data.nodeType)?.requiresScope,
     );
     if (networkNodes.length > 0 && scope.allow.length === 0) {
-      return errorJson("Scope allowlist is empty; refusing to run network nodes", 422);
+      return errorJson(
+        "Scope Guard allowlist is empty; add an approved host before running network nodes",
+        422,
+      );
     }
-    if (parseScopeLines(target).length === 0) {
-      return errorJson("Invalid target", 422);
+    if (networkNodes.length > 0) {
+      const decision = new ScopeGuard(scope.allow, scope.deny).check(target);
+      if (!decision.allowed) {
+        return errorJson(
+          `Target is outside the approved scope (${decision.reason}); update the Scope Guard allowlist first`,
+          422,
+        );
+      }
     }
 
     const config: RunConfig = {

@@ -1,6 +1,8 @@
 import { errorJson, json, messageOf, readJson } from "@/lib/server/api";
 import {
   addRunEvent,
+  completeNodeRun,
+  getAwaitingNodeRun,
   getRun,
   setRunApproval,
   updateRun,
@@ -38,6 +40,13 @@ export async function POST(request: Request, context: Context) {
       body.nodeId,
     );
     if (body.decision === "rejected") {
+      const pending = getAwaitingNodeRun(id, body.nodeId);
+      if (pending) {
+        completeNodeRun(pending.id, {
+          status: "skipped",
+          output: { rejected: true, note: body.note ?? "" },
+        });
+      }
       updateRun(id, {
         status: "cancelled",
         finishedAt: Date.now(),

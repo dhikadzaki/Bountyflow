@@ -11,6 +11,7 @@ import {
   startEngine,
 } from "@/lib/server/engine";
 import { getLoopPlan, nodeById } from "@/lib/graph";
+import { ScopeGuard } from "@/lib/scope";
 import type { RunConfig } from "@/lib/types";
 
 type Context = { params: Promise<{ id: string }> };
@@ -44,7 +45,19 @@ export async function POST(request: Request, context: Context) {
       }
     }
     const target = (body.target?.trim() || parent.target).trim();
-    const { scope } = buildScopeForGraph(version.graph, target);
+    const { scope, definitions } = buildScopeForGraph(version.graph);
+    const networkNodes = version.graph.nodes.filter(
+      (node) => definitions.get(node.data.nodeType)?.requiresScope,
+    );
+    if (networkNodes.length > 0) {
+      const decision = new ScopeGuard(scope.allow, scope.deny).check(target);
+      if (!decision.allowed) {
+        return errorJson(
+          `Target is outside the approved scope (${decision.reason}); update the Scope Guard allowlist first`,
+          422,
+        );
+      }
+    }
     const newRun = createRun({
       flowId: parent.flowId,
       flowVersion: parent.flowVersion,

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { EVIDENCE_DIR } from "./db";
+import { addArtifact, EVIDENCE_DIR } from "./db";
 import { ScopeGuard } from "../scope";
 
 export interface HttpCapture {
@@ -239,7 +239,15 @@ export async function saveEvidence(
   const filename = `${Date.now()}-${suffix}-${safeSegment(name) || "evidence.txt"}`;
   const fullPath = path.join(dir, filename);
   await fs.writeFile(fullPath, content, "utf8");
-  return path.relative(EVIDENCE_DIR, fullPath);
+  const relativePath = path.relative(EVIDENCE_DIR, fullPath);
+  addArtifact({
+    runId,
+    nodeId,
+    kind: name.replace(/\.[^.]+$/, "") || "evidence",
+    path: relativePath,
+    meta: { name, bytes: Buffer.byteLength(content, "utf8") },
+  });
+  return relativePath;
 }
 
 export function toRequestRecord(capture: HttpCapture): Record<string, unknown> {

@@ -9,6 +9,7 @@ import {
   testSingleNode,
 } from "@/lib/server/engine";
 import { nodeById } from "@/lib/graph";
+import { ScopeGuard } from "@/lib/scope";
 import type { FlowGraph, RunConfig } from "@/lib/types";
 
 type Context = { params: Promise<{ id: string }> };
@@ -46,9 +47,18 @@ export async function POST(request: Request, context: Context) {
         422,
       );
     }
-    const { scope } = buildScopeForGraph(graph, target);
+    const { scope } = buildScopeForGraph(graph);
     if (definition.requiresScope && scope.allow.length === 0) {
       return errorJson("Scope allowlist is empty", 422);
+    }
+    if (definition.requiresScope && target) {
+      const decision = new ScopeGuard(scope.allow, scope.deny).check(target);
+      if (!decision.allowed) {
+        return errorJson(
+          `Target is outside the approved scope (${decision.reason}); update the Scope Guard allowlist first`,
+          422,
+        );
+      }
     }
     const run = createRun({
       flowId: id,
