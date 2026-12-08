@@ -11,6 +11,11 @@ import {
 import { validateGraph } from "@/lib/graph";
 import { parseScopeLines, ScopeGuard } from "@/lib/scope";
 import type { RunConfig } from "@/lib/types";
+import { getDockerRuntimeStatus } from "@/lib/server/toolrun";
+import {
+  parseRunConfig,
+  requiresContainerRuntime,
+} from "@/lib/server/runtime-policy";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -67,12 +72,20 @@ export async function POST(request: Request, context: Context) {
       }
     }
 
-    const config: RunConfig = {
-      concurrency: Math.max(1, Math.min(32, Number(body.config?.concurrency ?? 4))),
-      timeoutSec: Math.max(30, Math.min(3600, Number(body.config?.timeoutSec ?? 900))),
-      passiveOnly: body.config?.passiveOnly === true,
-      stopOnError: body.config?.stopOnError === true,
-    };
+    const config = parseRunConfig(body.config);
+
+    const requiresContainer = requiresContainerRuntime(graph, definitions);
+    if (requiresContainer) {
+      const runtime = await getDockerRuntimeStatus(undefined, {
+        requireNetwork: networkNodes.length > 0,
+      });
+      if (!runtime.available) {
+        return json({
+          error: `Execution denied: Docker runtime unavailable (${runtime.reason ?? "unknown reason"})`,
+          runtime,
+        }, 503);
+      }
+    }
 
     const run = createRun({
       flowId: id,

@@ -1,0 +1,22 @@
+FROM kalilinux/kali-rolling@sha256:007d88a0c53beea522372fcb259cf07e2134e1fbeb10ac5dcfdaf2b56a3ee8cd
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        amass \
+        ca-certificates \
+        dirb \
+        dnsx \
+        ffuf \
+        getallurls \
+        gobuster \
+        httpx-toolkit \
+        katana \
+        nmap \
+        nuclei \
+        paramspider \
+        sqlmap \
+        subfinder \
+    && ln -s /usr/bin/httpx-toolkit /usr/local/bin/httpx \
+    && ln -s /usr/bin/getallurls /usr/local/bin/gau \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*

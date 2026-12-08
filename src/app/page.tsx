@@ -36,6 +36,17 @@ import {
 } from "@/components/ui";
 
 interface StatsResponse {
+  runtime?: {
+    available: boolean;
+    reason: string | null;
+    serverVersion: string | null;
+    image: string;
+    network: string | null;
+    networkPolicy:
+      | "not-required"
+      | "configured-unverified"
+      | "verified-deny-external";
+  };
   flows: number;
   runsByStatus: Record<string, number>;
   findingsByState: Record<string, number>;
@@ -275,6 +286,18 @@ export default function DashboardPage() {
                   </Badge>
                 }
               />
+              {data.runtime && (
+                <div className={`mb-3 rounded-md border px-3 py-2 text-[11px] ${
+                  data.runtime.available
+                    ? "border-emerald-400/30 bg-emerald-400/5 text-emerald-200"
+                    : "border-amber-400/30 bg-amber-400/5 text-amber-200"
+                }`}>
+                  <strong>{data.runtime.available ? t("Docker ready", "Docker siap") : t("Docker unavailable", "Docker tidak tersedia")}</strong>
+                  {!data.runtime.available && data.runtime.reason ? (
+                    <span className="ml-2">{data.runtime.reason}</span>
+                  ) : null}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {data.tools.map((tool) => (
                   <span

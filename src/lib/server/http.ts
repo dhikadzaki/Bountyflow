@@ -227,27 +227,74 @@ function safeSegment(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
 }
 
+export interface EvidenceStoreAdapter {
+  mkdir: (directory: string) => Promise<void>;
+  writeFile: (filePath: string, content: string) => Promise<void>;
+  unlink: (filePath: string) => Promise<void>;
+  register: (artifact: Parameters<typeof addArtifact>[0]) => void;
+}
+
+const defaultEvidenceStore: EvidenceStoreAdapter = {
+  mkdir: async (directory) => {
+    await fs.mkdir(directory, { recursive: true });
+  },
+  writeFile: async (filePath, content) => {
+    await fs.writeFile(filePath, content, "utf8");
+  },
+  unlink: async (filePath) => {
+    await fs.unlink(filePath);
+  },
+  register: addArtifact,
+};
+
+export async function saveEvidenceWithAdapter(
+  rootDirectory: string,
+  runId: string,
+  nodeId: string,
+  name: string,
+  content: string,
+  store: EvidenceStoreAdapter,
+): Promise<string> {
+  const dir = path.join(rootDirectory, safeSegment(runId), safeSegment(nodeId));
+  await store.mkdir(dir);
+  const suffix = crypto.randomBytes(3).toString("hex");
+  const filename = `${Date.now()}-${suffix}-${safeSegment(name) || "evidence.txt"}`;
+  const fullPath = path.join(dir, filename);
+  await store.writeFile(fullPath, content);
+  const relativePath = path.relative(rootDirectory, fullPath);
+  try {
+    store.register({
+      runId,
+      nodeId,
+      kind: name.replace(/\.[^.]+$/, "") || "evidence",
+      path: relativePath,
+      meta: {
+        name,
+        bytes: Buffer.byteLength(content, "utf8"),
+        sha256: crypto.createHash("sha256").update(content).digest("hex"),
+      },
+    });
+  } catch (error) {
+    await store.unlink(fullPath).catch(() => undefined);
+    throw error;
+  }
+  return relativePath;
+}
+
 export async function saveEvidence(
   runId: string,
   nodeId: string,
   name: string,
   content: string,
 ): Promise<string> {
-  const dir = path.join(EVIDENCE_DIR, safeSegment(runId), safeSegment(nodeId));
-  await fs.mkdir(dir, { recursive: true });
-  const suffix = crypto.randomBytes(3).toString("hex");
-  const filename = `${Date.now()}-${suffix}-${safeSegment(name) || "evidence.txt"}`;
-  const fullPath = path.join(dir, filename);
-  await fs.writeFile(fullPath, content, "utf8");
-  const relativePath = path.relative(EVIDENCE_DIR, fullPath);
-  addArtifact({
+  return saveEvidenceWithAdapter(
+    EVIDENCE_DIR,
     runId,
     nodeId,
-    kind: name.replace(/\.[^.]+$/, "") || "evidence",
-    path: relativePath,
-    meta: { name, bytes: Buffer.byteLength(content, "utf8") },
-  });
-  return relativePath;
+    name,
+    content,
+    defaultEvidenceStore,
+  );
 }
 
 export function toRequestRecord(capture: HttpCapture): Record<string, unknown> {

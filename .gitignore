@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.test-build/
 
 # next.js
 /.next/
@@ -19,6 +20,9 @@
 
 # production
 /build
+
+# deployment
+.vercel
 
 # misc
 .DS_Store
@@ -30,12 +34,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env and local runtime data
 .env*
+data/app.db*
+data/evidence/
+data/*.sqlite*
 
-# vercel
-.vercel
-
-# typescript
+# generated repository artifacts
+*.bak
 *.tsbuildinfo
 next-env.d.ts

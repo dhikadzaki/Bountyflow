@@ -8,6 +8,7 @@ import {
   updateRun,
 } from "@/lib/server/db";
 import { isRunActive, startEngine } from "@/lib/server/engine";
+import { applyApprovalRejection } from "@/lib/server/approval-policy";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -40,17 +41,10 @@ export async function POST(request: Request, context: Context) {
       body.nodeId,
     );
     if (body.decision === "rejected") {
-      const pending = getAwaitingNodeRun(id, body.nodeId);
-      if (pending) {
-        completeNodeRun(pending.id, {
-          status: "skipped",
-          output: { rejected: true, note: body.note ?? "" },
-        });
-      }
-      updateRun(id, {
-        status: "cancelled",
-        finishedAt: Date.now(),
-        error: "Rejected by human at approval gate",
+      applyApprovalRejection(id, body.nodeId, body.note ?? "", {
+        getAwaitingNodeRun,
+        completeNodeRun,
+        updateRun,
       });
       return json({ run: getRun(id), approvals });
     }

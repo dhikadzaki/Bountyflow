@@ -697,6 +697,7 @@ export function completeNodeRun(
     hash?: string | null;
     prevHash?: string | null;
     checkpoint?: boolean;
+    finishedAt?: number;
   },
 ) {
   const db = getDb();
@@ -713,7 +714,7 @@ export function completeNodeRun(
     input.hash ?? null,
     input.prevHash ?? null,
     input.checkpoint ? 1 : 0,
-    Date.now(),
+    input.finishedAt ?? Date.now(),
     nodeRunId,
   );
 }

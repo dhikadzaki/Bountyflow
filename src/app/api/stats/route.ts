@@ -2,7 +2,11 @@ import { connection } from "next/server";
 import { json } from "@/lib/server/api";
 import { getDb, getSignalStats, listFindings, listRuns } from "@/lib/server/db";
 import { signalMeta } from "@/lib/signals";
-import { commandExists } from "@/lib/server/toolrun";
+import {
+  commandsAvailable,
+  getDockerRuntimeStatus,
+  type DockerRuntimeStatus,
+} from "@/lib/server/toolrun";
 
 const TOOL_BINARIES = [
   "subfinder",
@@ -32,14 +36,15 @@ interface ToolStatus {
 
 let cache: { at: number; tools: ToolStatus[] } | null = null;
 
-async function toolStatus(): Promise<ToolStatus[]> {
+async function toolStatus(runtime: DockerRuntimeStatus): Promise<ToolStatus[]> {
   if (cache && Date.now() - cache.at < 60_000) return cache.tools;
-  const tools = await Promise.all(
-    TOOL_BINARIES.map(async (binary) => ({
-      binary,
-      available: await commandExists(binary),
-    })),
-  );
+  const available = runtime.available
+    ? await commandsAvailable(TOOL_BINARIES)
+    : new Set<string>();
+  const tools = TOOL_BINARIES.map((binary) => ({
+    binary,
+    available: available.has(binary),
+  }));
   cache = { at: Date.now(), tools };
   return tools;
 }
@@ -67,7 +72,9 @@ export async function GET() {
     color: signalMeta(stat.signalType).color,
   }));
   const recent = listFindings({ limit: 8, state: "verified" });
+  const runtime = await getDockerRuntimeStatus();
   return json({
+    runtime,
     flows,
     runsByStatus,
     findingsByState,
@@ -75,6 +82,6 @@ export async function GET() {
     signalStats: stats,
     recentRuns: listRuns(undefined, 6),
     recentFindings: recent.items,
-    tools: await toolStatus(),
+    tools: await toolStatus(runtime),
   });
 }

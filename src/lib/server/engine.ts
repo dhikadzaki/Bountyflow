@@ -30,18 +30,28 @@ import {
   getRunApprovals,
   lastNodeHash,
   listCustomTools,
-  sha256,
-  stableStringify,
   startNodeRun,
   updateRun,
 } from "./db";
 import type { FindingInput, ExecContext } from "./exec-types";
 import { getExecutor } from "./executors";
 import { safeFetch, saveEvidence } from "./http";
-import { egressNetwork, runShell, runTool, shellQuote, toolImage } from "./toolrun";
+import { egressNetwork, preflightDocker, runShell, runTool, shellQuote, toolImage } from "./toolrun";
 import { maskSecret } from "./native";
+import { requiresContainerRuntime } from "./runtime-policy";
+import {
+  nodeCompletionHash,
+  persistNodeCompletionAudit,
+} from "./audit";
+import {
+  proxyToolArguments,
+  startEgressProxy,
+  type EgressSession,
+} from "./egress-proxy";
 
 const CONTROLLERS = new Map<string, AbortController>();
+const EGRESS_SESSIONS = new Map<string, EgressSession>();
+const RAW_EGRESS_TOOLS = new Set(["dnsx", "nmap"]);
 
 type NodeStatus =
   | "pending"
@@ -55,6 +65,26 @@ export interface StartEngineOptions {
   resume?: boolean;
   memoizedRunId?: string;
   runFromNode?: string;
+}
+
+async function verifyEgressGateway(
+  session: EgressSession,
+  network: string,
+): Promise<void> {
+  const url = new URL(session.proxyUrl);
+  const probe = await runTool(
+    "curl",
+    [
+      "--silent", "--output", "/dev/null", "--write-out", "%{http_code}",
+      "--max-time", "5", `http://${url.host}/`,
+    ],
+    { network, timeoutMs: 15_000 },
+  );
+  if (probe.exitCode !== 0 || probe.stdout.trim() !== "407") {
+    throw new Error(
+      "Egress gateway is not reachable from the isolated Docker network; the host firewall must allow the proxy port range",
+    );
+  }
 }
 
 export function isRunActive(runId: string): boolean {
@@ -84,6 +114,25 @@ export async function startEngine(
       error: message,
     });
   } finally {
+    const egress = EGRESS_SESSIONS.get(runId);
+    if (egress) {
+      try {
+        await egress.close();
+        addRunEvent(runId, "info", "Per-run egress gateway stopped.", null, {
+          policyId: egress.policyId,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        addRunEvent(runId, "error", `Egress gateway cleanup failed: ${message}`);
+        updateRun(runId, {
+          status: "failed",
+          finishedAt: Date.now(),
+          error: `Egress gateway cleanup failed: ${message}`,
+        });
+      } finally {
+        EGRESS_SESSIONS.delete(runId);
+      }
+    }
     CONTROLLERS.delete(runId);
   }
 }
@@ -94,6 +143,7 @@ interface EngineState {
   definitions: Map<string, NodeDefinition>;
   customTools: Map<string, CustomToolRecord>;
   scope: ScopeGuard;
+  egress: EgressSession | null;
   signal: AbortSignal;
   status: Map<string, NodeStatus>;
   outputs: Map<string, Record<string, unknown>>;
@@ -245,12 +295,59 @@ async function runEngine(
     return;
   }
 
+  const requiresContainer = requiresContainerRuntime(graph, definitions);
+  if (requiresContainer) {
+    try {
+      const runtime = await preflightDocker(undefined, { requireNetwork: hasNetwork });
+      addRunEvent(runId, "success", `Docker runtime ready: ${runtime.serverVersion ?? "daemon available"}`, null, {
+        image: runtime.image,
+        network: runtime.network,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      updateRun(runId, {
+        status: "failed",
+        error: message,
+        startedAt: run.startedAt ?? Date.now(),
+        finishedAt: Date.now(),
+      });
+      addRunEvent(runId, "error", `Aborted: ${message}`);
+      return;
+    }
+  }
+
+  let egress: EgressSession | null = null;
+  if (requiresContainer && hasNetwork) {
+    try {
+      egress = await startEgressProxy(scope);
+      await verifyEgressGateway(egress, egressNetwork());
+      EGRESS_SESSIONS.set(runId, egress);
+      addRunEvent(runId, "success", "Per-run egress gateway ready.", null, {
+        policyId: egress.policyId,
+        scopePatterns: scope.allow.length,
+      });
+    } catch (error) {
+      await egress?.close().catch(() => undefined);
+      egress = null;
+      const message = error instanceof Error ? error.message : String(error);
+      updateRun(runId, {
+        status: "failed",
+        error: `Egress gateway startup failed: ${message}`,
+        startedAt: run.startedAt ?? Date.now(),
+        finishedAt: Date.now(),
+      });
+      addRunEvent(runId, "error", `Aborted: egress gateway startup failed (${message})`);
+      return;
+    }
+  }
+
   const state: EngineState = {
     run,
     graph,
     definitions,
     customTools,
     scope,
+    egress,
     signal,
     status: new Map(),
     outputs: new Map(),
@@ -687,13 +784,24 @@ function buildExecContext(
       }),
     isKnownFp: (input) => Boolean(findKnownFp(input)),
     runTool: async (binary, args, options = {}) => {
+      if (definition.requiresScope && RAW_EGRESS_TOOLS.has(binary)) {
+        throw new Error(
+          `${binary} requires raw network egress, which is disabled until a scope-enforcing transport gateway is configured`,
+        );
+      }
       context.log(`$ ${shellQuote(binary)} ${args.map(shellQuote).join(" ")}`.slice(0, 1500));
       const network = state.customTools.has(node.data.nodeType) || !definition.requiresScope
         ? "none"
         : egressNetwork();
       context.log(`Container ${toolImage()} · network ${network}`);
-      const result = await runTool(binary, args, {
+      const proxiedArgs = state.egress && !state.customTools.has(node.data.nodeType)
+        ? proxyToolArguments(binary, args, state.egress.proxyUrl)
+        : args;
+      const result = await runTool(binary, proxiedArgs, {
         ...options,
+        env: state.egress
+          ? { ...(options.env ?? {}), ...state.egress.environment }
+          : options.env,
         signal: nodeSignal,
         network,
       });
@@ -748,34 +856,35 @@ function persistCompletion(
 ) {
   const prev = lastNodeHash(state.run.id);
   const finishedAt = Date.now();
-  const hash = sha256(
-    stableStringify({
-      prev: prev ?? "GENESIS",
-      runId: state.run.id,
-      nodeId: node.id,
-      nodeType: node.data.nodeType,
-      iteration,
-      status,
-      input: trimForStorage(inputs),
-      output: trimForStorage(outputs),
-      stdoutHash: sha256(stdout),
-      stderrHash: sha256(stderr),
-      exitCode,
-      startedAt,
-      finishedAt,
-    }),
-  );
-  completeNodeRun(nodeRunId, {
+  const storedInput = trimForStorage(inputs);
+  const storedOutput = trimForStorage(outputs);
+  return persistNodeCompletionAudit({
+    previousHash: prev,
+    runId: state.run.id,
+    nodeId: node.id,
+    nodeType: node.data.nodeType,
+    iteration,
     status,
-    output: trimForStorage(outputs),
+    input: storedInput,
+    output: storedOutput,
     stdout,
     stderr,
     exitCode,
-    hash,
-    prevHash: prev,
-    checkpoint: status === "completed",
+    startedAt,
+    finishedAt,
+  }, ({ hash, previousHash }) => {
+    completeNodeRun(nodeRunId, {
+      status,
+      output: storedOutput,
+      stdout,
+      stderr,
+      exitCode,
+      hash,
+      prevHash: previousHash,
+      checkpoint: status === "completed",
+      finishedAt,
+    });
   });
-  return hash;
 }
 
 function handleNodeFailure(
@@ -823,7 +932,6 @@ async function executeNode(
     throw new Error(`No executor registered for ${node.data.nodeType}`);
   }
   const inputs = gatherInputs(state, node, outputs);
-  const startedAt = Date.now();
   const nodeRun = startNodeRun({
     runId: state.run.id,
     nodeId: node.id,
@@ -832,6 +940,7 @@ async function executeNode(
     input: trimForStorage(inputs),
     params: node.data.params,
   });
+  const startedAt = nodeRun.startedAt;
   state.status.set(node.id, "running");
   addRunEvent(
     state.run.id,
@@ -929,7 +1038,6 @@ async function executeLoopNode(state: EngineState, node: FlowNode) {
       node.id,
     );
   }
-  const startedAt = Date.now();
   const loopRun = startNodeRun({
     runId: state.run.id,
     nodeId: node.id,
@@ -937,6 +1045,7 @@ async function executeLoopNode(state: EngineState, node: FlowNode) {
     input: trimForStorage({ items: items.length }),
     params: node.data.params,
   });
+  const startedAt = loopRun.startedAt;
   state.status.set(node.id, "running");
   addRunEvent(
     state.run.id,
@@ -978,7 +1087,6 @@ async function executeLoopNode(state: EngineState, node: FlowNode) {
   );
 
   const aggregated = iterationResults.flat();
-  const endStartedAt = Date.now();
   const endRun = startNodeRun({
     runId: state.run.id,
     nodeId: endNode.id,
@@ -986,6 +1094,7 @@ async function executeLoopNode(state: EngineState, node: FlowNode) {
     input: trimForStorage({ iterations: items.length, collected: aggregated.length }),
     params: endNode.data.params,
   });
+  const endStartedAt = endRun.startedAt;
   persistCompletion(
     state,
     endNode,
@@ -1174,8 +1283,10 @@ export function verifyAuditChain(runId: string): {
   checked: number;
   brokenAt: string | null;
 } {
-  const runs = getNodeRuns(runId).filter((nodeRun) => nodeRun.hash);
-  const hashes = new Set(runs.map((nodeRun) => nodeRun.hash));
+  const runs = getNodeRuns(runId).filter(
+    (nodeRun) => nodeRun.hash && nodeRun.finishedAt !== null,
+  );
+  const hashes = new Set(runs.map((nodeRun) => nodeRun.hash!));
   let genesis = 0;
   for (const nodeRun of runs) {
     if (!nodeRun.prevHash) genesis += 1;
@@ -1184,6 +1295,28 @@ export function verifyAuditChain(runId: string): {
         valid: false,
         checked: runs.length,
         brokenAt: `${nodeRun.nodeId}#${nodeRun.iteration}`,
+      };
+    }
+    const expected = nodeCompletionHash({
+      previousHash: nodeRun.prevHash,
+      runId: nodeRun.runId,
+      nodeId: nodeRun.nodeId,
+      nodeType: nodeRun.nodeType,
+      iteration: nodeRun.iteration,
+      status: nodeRun.status,
+      input: nodeRun.input,
+      output: nodeRun.output,
+      stdout: nodeRun.stdout ?? "",
+      stderr: nodeRun.stderr ?? "",
+      exitCode: nodeRun.exitCode,
+      startedAt: nodeRun.startedAt,
+      finishedAt: nodeRun.finishedAt!,
+    });
+    if (expected !== nodeRun.hash) {
+      return {
+        valid: false,
+        checked: runs.length,
+        brokenAt: `${nodeRun.nodeId}#${nodeRun.iteration}:content-hash`,
       };
     }
   }
@@ -1234,12 +1367,31 @@ export async function testSingleNode(input: {
     );
   }
   const scope = new ScopeGuard(run.scope.allow, run.scope.deny);
+  const requiresContainer = requiresContainerRuntime(
+    { nodes: [node], edges: [] },
+    definitions,
+  );
+  if (requiresContainer) {
+    await preflightDocker(undefined, { requireNetwork: Boolean(definition.requiresScope) });
+  }
+  const egress = requiresContainer && definition.requiresScope
+    ? await startEgressProxy(scope)
+    : null;
+  if (egress) {
+    try {
+      await verifyEgressGateway(egress, egressNetwork());
+    } catch (error) {
+      await egress.close().catch(() => undefined);
+      throw error;
+    }
+  }
   const state: EngineState = {
     run,
     graph,
     definitions,
     customTools,
     scope,
+    egress,
     signal: new AbortController().signal,
     status: new Map([[nodeId, "pending"]]),
     outputs: new Map(),
@@ -1262,7 +1414,6 @@ export async function testSingleNode(input: {
     }
   }
   updateRun(run.id, { status: "running", startedAt: Date.now() });
-  const startedAt = Date.now();
   const nodeRun = startNodeRun({
     runId: run.id,
     nodeId: node.id,
@@ -1270,6 +1421,7 @@ export async function testSingleNode(input: {
     input: trimForStorage(gatherInputs(state, node, state.outputs)),
     params: node.data.params,
   });
+  const startedAt = nodeRun.startedAt;
   const inputs = gatherInputs(state, node, state.outputs);
   const { ctx, logs } = buildExecContext(
     state,
@@ -1330,6 +1482,8 @@ export async function testSingleNode(input: {
       error: error instanceof Error ? error.message : String(error),
     });
     throw error;
+  } finally {
+    await egress?.close();
   }
 }
 
